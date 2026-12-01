@@ -15,7 +15,10 @@ defmodule ECharts.Application do
   defp register_smart_cell do
     with true <- Code.ensure_loaded?(Kino.SmartCell),
          true <- Code.ensure_loaded?(ECharts.Kino.SmartCell) do
-      Kino.SmartCell.register(ECharts.Kino.SmartCell)
+      # apply/3 keeps the optional Kino dependency out of compile-time
+      # resolution, so apps without Kino do not get an undefined-module
+      # warning.
+      apply(Kino.SmartCell, :register, [ECharts.Kino.SmartCell])
     else
       _ -> :ok
     end

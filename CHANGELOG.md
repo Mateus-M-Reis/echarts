@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 - 2026-12-01
+
+- Avoid a compile-time warning about `Kino.SmartCell.register/1` in apps that
+  do not depend on Kino.
+- Ship the gallery screenshot with the HexDocs build.
+
 ## 0.1.0 - 2026-12-01
 
 - Initial release, extracted from the `kino_echarts` package.
