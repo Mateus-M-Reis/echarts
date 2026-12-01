@@ -1,0 +1,130 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+# A release must never overlap with another publish of the same tag.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+# Needed only by the final step that creates the GitHub release.
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Publish to Hex
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@v4
+
+      - name: Set up Erlang and Elixir
+        uses: erlef/setup-beam@v1
+        with:
+          otp-version: "29.1"
+          elixir-version: "1.20.4"
+
+      - name: Require HEX_API_KEY
+        env:
+          HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${HEX_API_KEY}" ]]; then
+            echo "::error title=Missing HEX_API_KEY::Add a repository secret named HEX_API_KEY with a Hex key that can publish echarts. See RELEASING.md."
+            exit 1
+          fi
+
+      - name: Cache deps and _build
+        uses: actions/cache@v4
+        with:
+          path: |
+            deps
+            _build
+          key: ${{ runner.os }}-otp-29.1-elixir-1.20.4-mix-${{ hashFiles('mix.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-otp-29.1-elixir-1.20.4-mix-
+
+      - name: Install dependencies
+        run: mix deps.get
+
+      - name: Check formatting
+        run: mix format --check-formatted
+
+      - name: Compile with warnings as errors
+        run: mix compile --warnings-as-errors
+
+      - name: Read package version
+        id: version
+        run: |
+          set -euo pipefail
+          version="$(mix run --no-start --no-compile -e 'IO.puts(Mix.Project.config()[:version])')"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "tarball=echarts-${version}.tar" >> "${GITHUB_OUTPUT}"
+
+      - name: Check tag matches package version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag_version="${GITHUB_REF_NAME#v}"
+          if [[ "${tag_version}" != "${VERSION}" ]]; then
+            echo "::error title=Tag/version mismatch::Tag ${GITHUB_REF_NAME} does not match mix.exs version ${VERSION}. Bump @version in mix.exs, commit, and create a new tag."
+            exit 1
+          fi
+          echo "Tag ${GITHUB_REF_NAME} matches mix.exs version ${VERSION}."
+
+      - name: Run tests
+        run: mix test
+
+      - name: Build package and checksum
+        id: package
+        run: |
+          set -euo pipefail
+          mix hex.build
+          tarball="${{ steps.version.outputs.tarball }}"
+          test -f "${tarball}"
+          sha256sum "${tarball}" > "${tarball}.sha256"
+          cat "${tarball}.sha256" >> "${GITHUB_STEP_SUMMARY}"
+          echo "tarball=${tarball}" >> "${GITHUB_OUTPUT}"
+          echo "checksum=${tarball}.sha256" >> "${GITHUB_OUTPUT}"
+
+      - name: Publish package and docs to Hex
+        env:
+          HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
+        run: mix hex.publish --yes
+
+      - name: Print Hex URLs
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          {
+            echo "Published echarts ${VERSION}:"
+            echo "- Package: https://hex.pm/packages/echarts/${VERSION}"
+            echo "- Docs: https://hexdocs.pm/echarts/${VERSION}/"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TARBALL: ${{ steps.package.outputs.tarball }}
+          CHECKSUM: ${{ steps.package.outputs.checksum }}
+        run: |
+          set -euo pipefail
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" "${TARBALL}" "${CHECKSUM}" --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" \
+              "${TARBALL}" \
+              "${CHECKSUM}" \
+              --title "echarts ${VERSION}" \
+              --generate-notes \
+              --verify-tag
+          fi
