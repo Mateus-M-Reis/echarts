@@ -2,34 +2,61 @@
 
 [![Hex.pm](https://img.shields.io/hexpm/v/echarts.svg)](https://hex.pm/packages/echarts)
 [![HexDocs](https://img.shields.io/badge/hex-docs-lightgreen.svg)](https://hexdocs.pm/echarts)
-[![License](https://img.shields.io/hexpm/l/echarts.svg)](https://github.com/Mateus-M-Reis/echarts/blob/main/LICENSE)
+[![License](https://img.shields.io/hexpm/l/echarts.svg)](https://hex.pm/packages/echarts)
+[![Apache ECharts 6.1](https://img.shields.io/badge/ECharts-6.1-aa344d)](https://echarts.apache.org)
 
-Apache [ECharts](https://echarts.apache.org) charts for Elixir — works in
-[Livebook](https://livebook.dev) via Kino and in Phoenix LiveView.
+Apache [ECharts](https://echarts.apache.org) charts for Elixir — raw option
+maps, one-call Express builders, **Livebook** via Kino, **Phoenix LiveView**,
+and static HTML.
 
-`echarts` renders a raw [ECharts option](https://echarts.apache.org/en/option.html)
-map. That keeps the full ECharts surface available: candlesticks, `dataZoom`,
-financial tooltips, multiple grids, custom axes, maps, 3D and any series type
-ECharts supports. The ECharts 6 bundle is vendored, so charts work offline and
-do not depend on a CDN.
+The ECharts 6 bundle is vendored, so charts work offline and do not depend on
+a CDN. If the Phoenix asset plug is not mounted, the client falls back to
+jsDelivr.
 
-- **Core** — `ECharts.new/2` for raw options, with validation at the JSON
-  boundary and themes
-- **Express** — one-call line, bar, area, scatter, pie and candlestick charts
-  from lists of maps, columnar maps or Explorer DataFrames
-- **Livebook** — `ECharts.Kino.new/2`, live updates with `push/2`, browser
-  events with `subscribe/3`, and a no-code SmartCell
-- **Phoenix LiveView** — a function component, a JavaScript hook with live
-  updates and event forwarding, an asset plug, and a static renderer
-- **39 bundled chart families** covering every built-in ECharts series type,
-  including the GL/3D families and the optional word cloud and liquid fill
-  extensions
+![ECharts gallery](docs/images/gallery-overview.png)
+
+*A few of the 39 bundled charts: line, candlestick, 3D bar and word cloud.*
+
+---
+
+## Why ECharts?
+
+ECharts is a full charting system, not a grammar of graphics. Keeping the raw
+option map available means you get:
+
+- **Financial charts that behave** — candlesticks, `dataZoom`, crosshairs,
+  multi-grid volume panels and financial tooltips without a translation layer.
+- **Every series type** — line, bar, scatter, heatmap, sankey, sunburst,
+  graph, tree, treemap, theme river, parallel, matrix, maps, 3D.
+- **Real interactivity** — zoom, brush, legend toggles, tooltips, linked
+  grids and event subscriptions.
+- **No network at runtime** — the bundle and the optional GL/wordcloud/liquid
+  fill extensions ship in `priv/static`.
+
+`echarts` validates only the boundaries it owns (the option is a map, the
+rendering options are valid) and leaves the option internals to ECharts. New
+series types work without a package release.
+
+## What you get
+
+| Layer | Module | Works in |
+|---|---|---|
+| Core chart + validation | `ECharts`, `ECharts.Chart` | any Elixir app |
+| Concise builders | `ECharts.Express` | any Elixir app |
+| Livebook kino | `ECharts.Kino` | Livebook |
+| No-code cell | `ECharts.Kino.SmartCell` | Livebook |
+| LiveView component | `ECharts.Phoenix.Component` | Phoenix LiveView |
+| Static renderer | `static_echarts/2` | Phoenix controllers |
+| Asset server | `ECharts.Phoenix.Plug` | Phoenix / Plug |
+
+Kino and Phoenix are optional dependencies: the core and Express layers work
+without either.
 
 ---
 
 ## Installation
 
-In a Livebook notebook:
+### Livebook
 
 ```elixir
 Mix.install([
@@ -38,7 +65,7 @@ Mix.install([
 ])
 ```
 
-In a Mix project:
+### Mix project
 
 ```elixir
 def deps do
@@ -52,18 +79,19 @@ def deps do
 end
 ```
 
-Kino and Phoenix are optional: the core module and `ECharts.Express` work
-without either dependency.
-
 ---
 
-## Livebook
+## Quick start
+
+### Livebook: raw option
 
 ```elixir
 ECharts.Kino.new(%{
-  xAxis: %{type: "category", data: ["Mon", "Tue", "Wed"]},
+  xAxis: %{type: "category", data: ["Mon", "Tue", "Wed", "Thu", "Fri"]},
   yAxis: %{type: "value"},
-  series: [%{type: "line", data: [120, 200, 150], smooth: true}]
+  series: [
+    %{type: "line", data: [120, 200, 150, 80, 170], smooth: true}
+  ]
 })
 ```
 
@@ -73,7 +101,7 @@ Use `ECharts.Kino.render/2` when you do not need to keep the kino around:
 ECharts.Kino.render(option, height: 360, theme: :dark)
 ```
 
-### Express API
+### Livebook: Express
 
 ```elixir
 data = [
@@ -86,28 +114,75 @@ ECharts.Express.bar(data, x: "month", y: "sales", title: "Monthly sales")
 |> ECharts.Kino.render()
 ```
 
-Multiple `:y` columns become multiple series. Columnar maps and
-`Explorer.DataFrame` values are accepted too.
+### Phoenix LiveView
 
-### Live updates
+**1. Serve the assets**
+
+```elixir
+# router.ex
+forward "/echarts", ECharts.Phoenix.Plug
+```
+
+The plug serves an allowlist of bundled files with immutable caching. If it is
+not mounted, the JavaScript clients fall back to jsDelivr.
+
+**2. Register the hook**
+
+```javascript
+// assets/js/app.js
+import { EChartsHook } from "../../deps/echarts/priv/static/echarts_hook.js"
+
+let liveSocket = new LiveSocket("/live", Socket, {
+  hooks: { EChartsHook }
+})
+```
+
+If your application already exposes `window.echarts` (for example through a
+bundler), the hook uses it instead of downloading the bundle.
+
+**3. Render a chart**
+
+```elixir
+<ECharts.Phoenix.Component.echarts id="sales" chart={@chart} class="h-96 w-full" />
+```
+
+`@chart` is an `ECharts.Chart` or a raw option map. Assigning a new chart
+updates it in place. The container uses the chart height by default; pass
+`class` or `style` to size it with your own CSS.
+
+Import `ECharts.Phoenix.Component` if you prefer the `<.echarts ...>` shorthand.
+
+### Static HTML
+
+For controller-rendered pages:
+
+```elixir
+# controller
+render(conn, :index, chart: ECharts.Express.line(data, x: "month", y: "sales"))
+
+# template
+<%= ECharts.Phoenix.Component.static_echarts(@chart, id: "sales") %>
+```
+
+The static renderer scans the page on load and observes DOM insertions, so
+charts rendered later (for example by a LiveView patch) still mount. It needs
+the asset plug mounted.
+
+---
+
+## Live updates and events
+
+### Livebook
 
 ```elixir
 chart = ECharts.Kino.new(option)
 
+# Update the chart in place, without re-evaluating the cell
 for point <- stream do
   ECharts.Kino.push(chart, updated_option)
 end
-```
 
-`push/2` accepts a raw option map or an `ECharts.Chart`. The chart is updated
-in place; the cell is not re-evaluated.
-
-### Events
-
-The chart forwards the events listed in the `:events` option (by default
-`"click"` and `"legendselectchanged"`). Subscribe the current process:
-
-```elixir
+# Receive browser events
 ECharts.Kino.subscribe(chart, :chart_events)
 
 receive do
@@ -119,58 +194,9 @@ end
 Subscribe to one event type with `subscribe(chart, tag, :click)`, or subscribe
 another process with `subscribe(chart, pid, tag)`.
 
-### SmartCell
+### Phoenix LiveView
 
-The no-code **ECharts chart** cell is registered automatically when Kino is
-available. Pick a notebook variable, a chart type and the columns; the cell
-generates an `ECharts.Express` call that you can copy and edit.
-
-Supported chart types: line, bar, area, scatter, pie and candlestick.
-
----
-
-## Phoenix LiveView
-
-### 1. Serve the assets
-
-```elixir
-# router.ex
-forward "/echarts", ECharts.Phoenix.Plug
-```
-
-The plug serves only the bundled files. Unknown paths return 404.
-
-### 2. Register the hook
-
-```javascript
-// assets/js/app.js
-import { EChartsHook } from "../../deps/echarts/priv/static/echarts_hook.js"
-
-let liveSocket = new LiveSocket("/live", Socket, {
-  hooks: { EChartsHook }
-})
-```
-
-The hook loads `/echarts/echarts.min.js` on demand and falls back to jsDelivr
-when the plug is not mounted; mounting the plug keeps charts offline. If your
-application already exposes `window.echarts` (for example through a bundler),
-the hook uses it instead.
-
-### 3. Render a chart
-
-```elixir
-<ECharts.Phoenix.Component.echarts id="sales" chart={@chart} class="h-96 w-full" />
-```
-
-Or import `ECharts.Phoenix.Component` and use `<.echarts ...>`.
-
-`@chart` is an `ECharts.Chart` or a raw option map. Assigning a new chart
-updates it in place. The container uses the chart height by default; pass
-`class` or `style` to size it with your own CSS.
-
-### 4. Handle events
-
-The hook forwards browser events as `"echarts_event"`:
+The hook forwards the chart's `:events` to the LiveView:
 
 ```elixir
 def handle_event("echarts_event", %{"type" => type, "data" => data}, socket) do
@@ -178,10 +204,7 @@ def handle_event("echarts_event", %{"type" => type, "data" => data}, socket) do
 end
 ```
 
-### Large updates
-
-Assigning a new chart re-renders the option through the DOM differ. For large
-series, push the update through a LiveView event instead:
+For large series, skip the DOM differ and push the chart directly:
 
 ```elixir
 def handle_event("refresh", _params, socket) do
@@ -190,18 +213,41 @@ def handle_event("refresh", _params, socket) do
 end
 ```
 
-### Static pages
+The payload is a JSON-safe summary: `seriesIndex`, `seriesName`, `name`,
+`dataIndex`, `data`, `value`, `percent`, `start`, `end`, `selected`, plus the
+cursor position as `x`/`y` when available.
+
+---
+
+## Express API
+
+`ECharts.Express` builds a validated `ECharts.Chart` from tabular data. It
+accepts a list of maps (string or atom keys), a columnar map, or an
+`Explorer.DataFrame`.
+
+| Function | Required options | Notes |
+|---|---|---|
+| `line/2` | `:x`, `:y` | `:smooth`, `:area`, `:stack`, `:data_zoom` |
+| `bar/2` | `:x`, `:y` | stacked and grouped bars |
+| `area/2` | `:x`, `:y` | area fill under a line |
+| `scatter/2` | `:x`, `:y` | numeric columns become `[x, y]` pairs |
+| `pie/2` | `:name`, `:value` | `:donut`, `:rose` |
+| `candlestick/2` | `:x`, `:open`, `:high`, `:low`, `:close` | optional `:volume` panel |
+
+All builders accept `:title`, `:subtitle`, `:height`, `:theme`, `:renderer`,
+`:gl`, `:plugins`, `:maps`, `:functions` and `:events`.
 
 ```elixir
-# controller
-render(conn, :index, chart: ECharts.Express.line(data, x: "month", y: "sales"))
-
-# template
-<%= ECharts.Phoenix.Component.static_echarts(@chart, id: "sales") %>
+ECharts.Express.candlestick(candles,
+  x: "date",
+  open: "open",
+  high: "high",
+  low: "low",
+  close: "close",
+  volume: "volume",
+  height: 480
+)
 ```
-
-The static renderer scans the page and observes DOM insertions, so charts
-rendered later still mount. It requires the asset plug.
 
 ---
 
@@ -218,25 +264,25 @@ ECharts.new(option, opts)
 | `:renderer` | `"canvas"` | `"canvas"` or `"svg"`. SVG is useful for printing and crisp screenshots. |
 | `:gl` | `false` | Load `echarts-gl` for 3D series. |
 | `:plugins` | `[]` | Load bundled extensions: `"wordcloud"` and/or `"liquidfill"`. |
-| `:maps` | `%{}` | Map of `name => GeoJSON` registered before rendering, for map/3D series. |
-| `:functions` | `%{}` | Map of callback name to JavaScript source, referenced in the option as `%{"$function" => "name"}`. |
+| `:maps` | `%{}` | Map of `name => GeoJSON` registered before rendering. |
+| `:functions` | `%{}` | Map of callback name to JavaScript source, referenced as `%{"$function" => "name"}`. |
 | `:events` | `["click", "legendselectchanged"]` | Browser events forwarded by the integrations. `:all` forwards every name in `ECharts.Events.all/0`; `[]` disables forwarding. |
 
 The option map can use atom or string keys. It is JSON-encoded before being
-sent to the browser, so all values must be JSON-encodable.
+sent to the browser, so values must be JSON-encodable.
 
 ### Themes
 
 `theme: :light` uses the ECharts default palette. `theme: :dark` uses the
-built-in dark theme. For a palette that matches a dark application, pass a
-theme map:
+built-in dark theme. For a palette that follows your application, pass a theme
+map:
 
 ```elixir
 ECharts.new(option, theme: ECharts.Theme.dark())
 ```
 
 `ECharts.Theme.light/0` and `ECharts.Theme.dark/0` return ready-made maps with
-the background, text, axis and tooltip colors used by the bundled examples.
+background, text, axis and tooltip colors.
 
 ### Maps
 
@@ -274,7 +320,7 @@ ECharts.new(
 Functions are compiled with `new Function` in the browser. Only pass trusted
 code — the notebook or application author already runs arbitrary code.
 
-### 3D and plugins
+### 3D and extensions
 
 Pass `gl: true` for `bar3D`, `scatter3D`, `line3D`, `surface`, `globe`,
 `map3D`, `lines3D`, `polygons3D`, `scatterGL`, `graphGL` and `flowGL`. The
@@ -286,26 +332,47 @@ bundled.
 
 ---
 
-## Gallery
+## SmartCell
 
-![ECharts gallery](https://raw.githubusercontent.com/Mateus-M-Reis/echarts/main/docs/images/gallery-overview.png)
+The no-code **ECharts chart** cell is registered automatically when Kino is
+available. Pick a notebook variable, a chart type and the columns; the cell
+generates an `ECharts.Express` call that you can copy and edit.
 
-A few of the 39 bundled examples: line, candlestick, 3D bar and word cloud.
-The gallery covers every built-in 2D chart family, maps, matrix, the GL/3D
-families and the optional extensions.
-
-Open [examples/gallery.livemd](examples/gallery.livemd) in Livebook from a
-checkout to render all of them.
+Supported chart types: line, bar, area, scatter, pie and candlestick.
 
 ---
+
+## Gallery
+
+The 39-chart gallery covers every built-in ECharts series type, including the
+GL/3D families and the optional word cloud and liquid fill extensions:
+
+- [examples/gallery.livemd](examples/gallery.livemd)
+- [examples/basic.livemd](examples/basic.livemd)
+
+Open either file in Livebook from a checkout, or browse the
+[documentation](https://hexdocs.pm/echarts).
+
+---
+
+## How it works
+
+```
+ECharts.Chart ──► to_map/1 ──┬──► ECharts.Kino        (Kino.JS.Live)
+                             ├──► ECharts.Phoenix     (data attribute + hook)
+                             └──► static_echarts/2    (queue + module scan)
+```
+
+All three clients share `priv/static/echarts_client.js`, which loads the
+bundles, registers maps, revives callbacks, creates the instance, handles
+resize and forwards events. The bundles are versioned in the URL so the
+immutable browser cache never serves an old copy after an upgrade.
 
 ## Security
 
 Assets are public in every integration. Never put secrets (API keys, private
 account data) in the option map. Treat everything passed to `ECharts.new/2` as
 visible to anyone who can load the notebook output or the page.
-
----
 
 ## Development
 
@@ -323,9 +390,7 @@ npx playwright install chromium
 npx playwright test
 ```
 
-The ECharts bundle lives in `priv/static/echarts.min.js` (Apache 2.0). The
-client entrypoints are `echarts_kino.js`, `echarts_hook.js` and
-`echarts_static.js`; the shared rendering logic is `echarts_client.js`.
+The visual suite also covers the Phoenix hook and the static renderer.
 
 ## License
 

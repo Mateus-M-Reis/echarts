@@ -40,7 +40,7 @@ defmodule ECharts.MixProject do
   defp package do
     [
       licenses: ["MIT"],
-      files: ~w(lib priv README.md LICENSE NOTICE CHANGELOG.md .formatter.exs mix.exs),
+      files: ~w(lib priv docs README.md LICENSE NOTICE CHANGELOG.md .formatter.exs mix.exs),
       links: %{"GitHub" => @source_url}
     ]
   end
@@ -48,6 +48,7 @@ defmodule ECharts.MixProject do
   defp docs do
     [
       main: "readme",
+      assets: %{"docs/images" => "docs/images"},
       extras: [
         "README.md",
         "CHANGELOG.md",
