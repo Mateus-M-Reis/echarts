@@ -40,7 +40,8 @@ defmodule ECharts.MixProject do
   defp package do
     [
       licenses: ["MIT"],
-      files: ~w(lib priv docs README.md LICENSE NOTICE CHANGELOG.md .formatter.exs mix.exs),
+      files:
+        ~w(lib priv docs guides README.md LICENSE NOTICE CHANGELOG.md .formatter.exs mix.exs),
       links: %{"GitHub" => @source_url}
     ]
   end
@@ -54,7 +55,11 @@ defmodule ECharts.MixProject do
         "CHANGELOG.md",
         "NOTICE",
         "examples/basic.livemd",
-        "examples/gallery.livemd"
+        "examples/gallery.livemd",
+        "guides/phoenix.md"
+      ],
+      groups_for_extras: [
+        Guides: ["guides/phoenix.md"]
       ],
       groups_for_modules: [
         Core: [ECharts, ECharts.Chart, ECharts.Express, ECharts.Theme, ECharts.Events],
