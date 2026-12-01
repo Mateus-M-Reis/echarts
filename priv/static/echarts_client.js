@@ -188,17 +188,57 @@ export function loadScript(url) {
   return promise
 }
 
-// Loader for Phoenix pages: expects the bundles under `base`, unless the
-// application already exposes `window.echarts` (for example through a
-// bundler).
+// Loader for Phoenix pages: loads the bundles from `base` and falls back to
+// jsDelivr when the asset plug is not mounted. A bundler that exposes
+// `window.echarts` skips the core bundle entirely.
 export function browserLoader(base, version) {
-  const url = file => versioned(`${base}/${file}`, version)
+  const local = file => versioned(`${base}/${file}`, version)
 
   return {
-    core: () => (window.echarts ? Promise.resolve() : loadScript(url("echarts.min.js"))),
-    plugin: file => loadScript(url(file)),
-    gl: () => loadScript(url("echarts-gl.min.js"))
+    core: () =>
+      window.echarts
+        ? Promise.resolve()
+        : loadWithFallback([local("echarts.min.js"), cdnUrl("echarts.min.js", version)]),
+    plugin: file => loadWithFallback([local(file), cdnUrl(file, version)]),
+    gl: () => loadWithFallback([local("echarts-gl.min.js"), cdnUrl("echarts-gl.min.js", version)])
   }
+}
+
+const CDN_VERSIONS = {
+  "echarts.min.js": "6.1.0",
+  "echarts-gl.min.js": "2.1.0",
+  "echarts-wordcloud.min.js": "2.1.0",
+  "echarts-liquidfill.min.js": "3.1.0"
+}
+
+function cdnUrl(file, version) {
+  const resolved = file === "echarts.min.js" ? version || CDN_VERSIONS[file] : CDN_VERSIONS[file]
+  if (!resolved) return null
+
+  const packageName = file.replace(/\.min\.js$/, "")
+  return `https://cdn.jsdelivr.net/npm/${packageName}@${resolved}/dist/${file}`
+}
+
+async function loadWithFallback(urls) {
+  const candidates = urls.filter(Boolean)
+  let lastError = null
+
+  for (let index = 0; index < candidates.length; index++) {
+    try {
+      await loadScript(candidates[index])
+      if (index > 0) {
+        console.warn(
+          `ECharts: the local bundle was unavailable; loaded ${candidates[index]}. ` +
+            "Mount ECharts.Phoenix.Plug for offline charts."
+        )
+      }
+      return
+    } catch (error) {
+      lastError = error
+    }
+  }
+
+  throw lastError || new Error("ECharts: no bundle sources available")
 }
 
 // The asset URLs are stable across releases, so the version query keeps the

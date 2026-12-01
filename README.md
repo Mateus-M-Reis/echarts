@@ -151,9 +151,10 @@ let liveSocket = new LiveSocket("/live", Socket, {
 })
 ```
 
-The hook loads `/echarts/echarts.min.js` on demand. If your application already
-exposes `window.echarts` (for example through a bundler), the hook uses it
-instead.
+The hook loads `/echarts/echarts.min.js` on demand and falls back to jsDelivr
+when the plug is not mounted; mounting the plug keeps charts offline. If your
+application already exposes `window.echarts` (for example through a bundler),
+the hook uses it instead.
 
 ### 3. Render a chart
 
