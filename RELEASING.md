@@ -142,6 +142,11 @@ version.
 
 ### 5. Watch the workflow
 
+If the version is already published on Hex, the workflow skips the
+upload and only creates the GitHub release. This makes tags for
+already-published versions safe and lets `workflow_dispatch` be used
+for a docs-only or release-page-only run.
+
 The workflow performs, in order:
 
 1. a fail-fast check for `HEX_API_KEY`;

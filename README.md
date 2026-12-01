@@ -2,6 +2,7 @@
 
 [![Hex.pm](https://img.shields.io/hexpm/v/echarts.svg)](https://hex.pm/packages/echarts)
 [![HexDocs](https://img.shields.io/badge/hex-docs-lightgreen.svg)](https://hexdocs.pm/echarts)
+[![CI](https://github.com/Mateus-M-Reis/echarts/actions/workflows/ci.yml/badge.svg)](https://github.com/Mateus-M-Reis/echarts/actions/workflows/ci.yml)
 [![License](https://img.shields.io/hexpm/l/echarts.svg)](https://hex.pm/packages/echarts)
 [![Apache ECharts 6.1](https://img.shields.io/badge/ECharts-6.1-aa344d)](https://echarts.apache.org)
 

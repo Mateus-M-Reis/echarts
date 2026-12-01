@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 # A release must never overlap with another publish of the same tag.
 concurrency:
@@ -30,7 +31,32 @@ jobs:
           otp-version: "29.1"
           elixir-version: "1.20.4"
 
+      - name: Read package version
+        id: version
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^  @version "\(.*\)"$/\1/p' mix.exs | head -n1)"
+          test -n "${version}"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "tarball=echarts-${version}.tar" >> "${GITHUB_OUTPUT}"
+
+      - name: Check if the version is already on Hex
+        id: hex
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          status="$(curl -s -o /dev/null -w "%{http_code}" \
+            "https://hex.pm/api/packages/echarts/releases/${VERSION}")"
+          if [ "${status}" = "200" ]; then
+            echo "published=true" >> "${GITHUB_OUTPUT}"
+            echo "echarts ${VERSION} is already published; skipping the upload." >> "${GITHUB_STEP_SUMMARY}"
+          else
+            echo "published=false" >> "${GITHUB_OUTPUT}"
+          fi
+
       - name: Require HEX_API_KEY
+        if: steps.hex.outputs.published != 'true'
         env:
           HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
         run: |
@@ -59,15 +85,8 @@ jobs:
       - name: Compile with warnings as errors
         run: mix compile --warnings-as-errors
 
-      - name: Read package version
-        id: version
-        run: |
-          set -euo pipefail
-          version="$(mix run --no-start --no-compile -e 'IO.puts(Mix.Project.config()[:version])')"
-          echo "version=${version}" >> "${GITHUB_OUTPUT}"
-          echo "tarball=echarts-${version}.tar" >> "${GITHUB_OUTPUT}"
-
       - name: Check tag matches package version
+        if: github.event_name == 'push'
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
@@ -95,6 +114,7 @@ jobs:
           echo "checksum=${tarball}.sha256" >> "${GITHUB_OUTPUT}"
 
       - name: Publish package and docs to Hex
+        if: steps.hex.outputs.published != 'true'
         env:
           HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
         run: mix hex.publish --yes
@@ -111,6 +131,7 @@ jobs:
           } >> "${GITHUB_STEP_SUMMARY}"
 
       - name: Create GitHub release
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
