@@ -24,7 +24,13 @@ if Code.ensure_loaded?(Phoenix.Component) do
 
     3. Use the component in a template:
 
-           <.echarts id="sales" chart={@chart} class="h-96 w-full" />
+           <ECharts.Phoenix.Component.echarts
+             id="sales"
+             chart={@chart}
+             class="h-96 w-full"
+           />
+
+       Or import the component and call it as `<.echarts ...>`.
 
     The hook forwards the chart events listed in the chart's `:events`
     option to the LiveView as `"echarts_event"`:
@@ -76,9 +82,9 @@ if Code.ensure_loaded?(Phoenix.Component) do
 
     ## Examples
 
-        <.echarts id="revenue" chart={@chart} />
+        <ECharts.Phoenix.Component.echarts id="revenue" chart={@chart} />
 
-        <.echarts
+        <ECharts.Phoenix.Component.echarts
           id="revenue"
           chart={ECharts.Express.line(data, x: "month", y: "sales")}
           class="h-96 w-full"

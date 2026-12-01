@@ -158,8 +158,10 @@ instead.
 ### 3. Render a chart
 
 ```elixir
-<.echarts id="sales" chart={@chart} class="h-96 w-full" />
+<ECharts.Phoenix.Component.echarts id="sales" chart={@chart} class="h-96 w-full" />
 ```
+
+Or import `ECharts.Phoenix.Component` and use `<.echarts ...>`.
 
 `@chart` is an `ECharts.Chart` or a raw option map. Assigning a new chart
 updates it in place. The container uses the chart height by default; pass
