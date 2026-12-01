@@ -1,0 +1,56 @@
+name: Visual smoke
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: visual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  charts:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "29.1"
+          elixir-version: "1.20.4"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: visual/package-lock.json
+
+      - name: Install Elixir dependencies
+        run: mix deps.get
+
+      - name: Generate chart payloads
+        run: mix run visual/generate.exs
+
+      - name: Install browser test dependencies
+        working-directory: visual
+        run: npm ci --include=dev
+
+      - name: Install Chromium
+        working-directory: visual
+        run: npx playwright install --with-deps chromium
+
+      - name: Render all charts
+        working-directory: visual
+        run: npx playwright test
+
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-smoke
+          path: |
+            visual/test-results
+            visual/playwright-report
+          retention-days: 7

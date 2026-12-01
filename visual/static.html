@@ -1,0 +1,34 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html, body { margin: 0; }
+      .chart { width: 100vw; height: 420px; }
+    </style>
+  </head>
+  <body>
+    <div id="static-chart" class="chart" data-echarts-static data-asset-base="/echarts"></div>
+
+    <script type="module">
+      const payload = await fetch("/data/0.json").then(response => response.json())
+      document.getElementById("static-chart").dataset.echarts = JSON.stringify(payload)
+
+      await import("/echarts/echarts_static.js")
+
+      // Exercises the MutationObserver path: a chart inserted after load must
+      // be mounted too.
+      window.__insertChart = async (id, index) => {
+        const next = await fetch(`/data/${index}.json`).then(response => response.json())
+        const div = document.createElement("div")
+        div.id = id
+        div.className = "chart"
+        div.dataset.echartsStatic = ""
+        div.dataset.assetBase = "/echarts"
+        div.dataset.echarts = JSON.stringify(next)
+        document.body.appendChild(div)
+        return id
+      }
+    </script>
+  </body>
+</html>

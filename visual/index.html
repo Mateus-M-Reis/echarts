@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      html, body { margin: 0; background: #f8fafc; }
+      #chart { width: 100vw; height: 420px; }
+    </style>
+  </head>
+  <body>
+    <div id="chart"></div>
+    <script type="module">
+      import {init} from "/vendor/echarts_kino.js"
+
+      const index = new URLSearchParams(location.search).get("chart") || "0"
+      const data = await fetch(`/data/${index}.json`).then(r => r.json())
+
+      const ctx = {
+        root: document.getElementById("chart"),
+        handleEvent: () => {},
+        pushEvent: () => {},
+        importJS: src => new Promise((resolve, reject) => {
+          if (src === "echarts.min.js" && window.echarts) return resolve()
+          const script = document.createElement("script")
+          script.src = `/vendor/${src}`
+          script.onload = resolve
+          script.onerror = reject
+          document.head.appendChild(script)
+        })
+      }
+
+      try {
+        await init(ctx, data)
+        window.__ready = true
+      } catch (error) {
+        window.__error = String(error && error.stack || error)
+      }
+    </script>
+  </body>
+</html>

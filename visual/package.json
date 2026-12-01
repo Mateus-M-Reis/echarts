@@ -1,0 +1,12 @@
+{
+  "name": "echarts-visual",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "mix run generate.exs",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}

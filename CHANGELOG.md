@@ -1,0 +1,22 @@
+# Changelog
+
+## 0.1.0 - 2026-12-01
+
+- Initial release, extracted from the `kino_echarts` package.
+- Core `ECharts.Chart` with validation, `to_map/1`, `to_json/1` and themes.
+- `ECharts.Express` builders for line, bar, area, scatter, pie and
+  candlestick charts from lists of maps, columnar maps and
+  `Explorer.DataFrame`.
+- `ECharts.Theme` light and dark theme maps, plus `ECharts.Events` with the
+  forwardable browser event names.
+- `ECharts.Kino` with live updates (`push/2`), event subscriptions
+  (`subscribe/3,4`) and `render/2`.
+- `ECharts.Kino.SmartCell`, a no-code chart builder for Livebook.
+- `ECharts.Phoenix.Component` with a LiveView hook, live updates through
+  `ECharts.Phoenix.push_update/3`, event forwarding, and `static_echarts/2`
+  for controller-rendered pages.
+- `ECharts.Phoenix.Plug` for serving the vendored bundles and clients.
+- Vendored Apache ECharts 6.1.0, echarts-gl 2.1.0, echarts-wordcloud 2.1.0
+  and echarts-liquidfill 3.1.0.
+- Gallery with 39 chart fixtures covering every built-in series type, plus a
+  Playwright visual smoke suite.

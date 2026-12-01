@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html, body { margin: 0; }
+      #hook-chart { width: 100vw; height: 420px; }
+    </style>
+  </head>
+  <body>
+    <div id="hook-chart"></div>
+
+    <script type="module">
+      import { EChartsHook } from "/echarts/echarts_hook.js"
+
+      const el = document.getElementById("hook-chart")
+      const payload = await fetch("/data/0.json").then(response => response.json())
+
+      el.dataset.echarts = JSON.stringify(payload)
+      el.dataset.assetBase = "/echarts"
+
+      const hook = Object.create(EChartsHook)
+      hook.el = el
+      hook.pushEvent = (event, data) => {
+        window.__pushedEvent = {event, data}
+      }
+      hook.handleEvent = () => {}
+
+      hook.mounted()
+      window.__hook = hook
+
+      window.__updateChart = async index => {
+        const next = await fetch(`/data/${index}.json`).then(response => response.json())
+        el.dataset.echarts = JSON.stringify(next)
+        hook.updated()
+        await hook._queue
+      }
+    </script>
+  </body>
+</html>
