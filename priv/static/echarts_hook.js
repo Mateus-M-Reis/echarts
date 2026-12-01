@@ -12,7 +12,10 @@ import { browserLoader, dispose, mount } from "./echarts_client.js"
 
 export const EChartsHook = {
   mounted() {
-    this._loader = browserLoader(this.el.dataset.assetBase || "/echarts")
+    this._loader = browserLoader(
+      this.el.dataset.assetBase || "/echarts",
+      this.el.dataset.assetVersion
+    )
     this._onEvent = (type, data) => this.pushEvent("echarts_event", {type, data})
     this._queue = Promise.resolve()
     this._lastJson = null

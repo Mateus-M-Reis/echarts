@@ -191,12 +191,21 @@ export function loadScript(url) {
 // Loader for Phoenix pages: expects the bundles under `base`, unless the
 // application already exposes `window.echarts` (for example through a
 // bundler).
-export function browserLoader(base) {
+export function browserLoader(base, version) {
+  const url = file => versioned(`${base}/${file}`, version)
+
   return {
-    core: () => (window.echarts ? Promise.resolve() : loadScript(`${base}/echarts.min.js`)),
-    plugin: file => loadScript(`${base}/${file}`),
-    gl: () => loadScript(`${base}/echarts-gl.min.js`)
+    core: () => (window.echarts ? Promise.resolve() : loadScript(url("echarts.min.js"))),
+    plugin: file => loadScript(url(file)),
+    gl: () => loadScript(url("echarts-gl.min.js"))
   }
+}
+
+// The asset URLs are stable across releases, so the version query keeps the
+// immutable browser cache from serving an old bundle after an upgrade.
+function versioned(url, version) {
+  if (!version) return url
+  return `${url}${url.includes("?") ? "&" : "?"}v=${encodeURIComponent(version)}`
 }
 
 function initChart(root, payload, config, option) {

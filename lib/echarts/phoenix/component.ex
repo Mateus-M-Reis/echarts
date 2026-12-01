@@ -92,6 +92,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
         assigns
         |> assign(:payload, ECharts.to_json(chart))
         |> assign(:chart_height, chart.height)
+        |> assign(:asset_version, ECharts.version())
 
       ~H"""
       <div
@@ -99,6 +100,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
         phx-hook="EChartsHook"
         data-echarts={@payload}
         data-asset-base={@asset_base}
+        data-asset-version={@asset_version}
         class={@class}
         style={container_style(@style, @chart_height)}
         {@rest}
@@ -150,6 +152,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
         data-echarts-static
         data-echarts={@payload}
         data-asset-base={@base}
+        data-asset-version={ECharts.version()}
         style={"width: 100%; height: #{@height}px"}
       >
       </div>

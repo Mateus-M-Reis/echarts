@@ -8,7 +8,8 @@
     </style>
   </head>
   <body>
-    <div id="static-chart" class="chart" data-echarts-static data-asset-base="/echarts"></div>
+    <div id="static-chart" class="chart" data-echarts-static data-asset-base="/echarts"
+         data-asset-version="6.1.0"></div>
 
     <script type="module">
       const payload = await fetch("/data/0.json").then(response => response.json())

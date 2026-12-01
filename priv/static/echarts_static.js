@@ -24,7 +24,12 @@ function mountOne(el) {
 
   el.dataset.echartsMounted = "pending"
 
-  mount(el, payload, browserLoader(el.dataset.assetBase || "/echarts"), {})
+  mount(
+      el,
+      payload,
+      browserLoader(el.dataset.assetBase || "/echarts", el.dataset.assetVersion),
+      {}
+    )
     .then(() => {
       el.dataset.echartsMounted = "done"
     })

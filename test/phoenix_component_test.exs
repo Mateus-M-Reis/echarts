@@ -19,6 +19,7 @@ defmodule ECharts.Phoenix.ComponentTest do
       assert html =~ ~s(id="sales")
       assert html =~ ~s(phx-hook="EChartsHook")
       assert html =~ ~s(data-asset-base="/echarts")
+      assert html =~ ~s(data-asset-version="6.1.0")
       assert html =~ ~s(style="height: 420px;")
 
       payload =
