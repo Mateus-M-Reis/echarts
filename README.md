@@ -52,6 +52,13 @@ series types work without a package release.
 Kino and Phoenix are optional dependencies: the core and Express layers work
 without either.
 
+### Requirements
+
+- Elixir 1.15 or later.
+- Kino 0.19+ for the Livebook integration.
+- Phoenix LiveView 1.0+ for the component and hook.
+- A modern browser with `ResizeObserver`; WebGL for `gl: true` charts.
+
 ---
 
 ## Installation
@@ -391,6 +398,13 @@ npx playwright test
 ```
 
 The visual suite also covers the Phoenix hook and the static renderer.
+
+## Related packages
+
+- [`kino_echarts`](https://hex.pm/packages/kino_echarts) — compatibility wrapper
+  for notebooks written against the 0.7 API.
+- [Apache ECharts](https://echarts.apache.org) — the upstream project and
+  option reference.
 
 ## License
 
