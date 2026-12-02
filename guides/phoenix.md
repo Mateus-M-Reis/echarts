@@ -202,7 +202,7 @@ loading (no inline script) for the bundle.
 ## Runnable demo
 
 The `echarts` repository includes a complete Phoenix application at
-[`examples/phoenix_demo`](../examples/phoenix_demo). It has a LiveView
+[`examples/phoenix_demo`](https://github.com/Mateus-M-Reis/echarts/tree/main/examples/phoenix_demo). It has a LiveView
 dashboard with updates, events and theme switching, plus a controller-rendered
 static page.
 
