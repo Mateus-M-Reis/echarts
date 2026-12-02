@@ -169,6 +169,14 @@ if Code.ensure_loaded?(Phoenix.Component) do
     defp normalize!(%Chart{} = chart), do: chart
 
     defp normalize!(option) when is_map(option) do
+      if Map.has_key?(option, :chart) or Map.has_key?(option, "chart") do
+        raise ArgumentError, """
+        static_echarts/2 is a function, not a Phoenix component. Call it with <%= ... %>:
+
+            <%= ECharts.Phoenix.Component.static_echarts(@chart, id: "sales") %>
+        """
+      end
+
       unless map_size(option) > 0 do
         raise ArgumentError, "expected a non-empty ECharts option map"
       end

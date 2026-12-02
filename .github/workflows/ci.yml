@@ -34,3 +34,34 @@ jobs:
       - run: mix compile --warnings-as-errors
       - run: mix test
       - run: mix docs
+
+  demo:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "29.1"
+          elixir-version: "1.20.4"
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            examples/phoenix_demo/deps
+            examples/phoenix_demo/_build
+          key: demo-${{ runner.os }}-mix-${{ hashFiles('examples/phoenix_demo/mix.lock') }}
+          restore-keys: demo-${{ runner.os }}-mix-
+
+      - name: Install demo dependencies
+        working-directory: examples/phoenix_demo
+        run: mix deps.get
+
+      - name: Build demo assets
+        working-directory: examples/phoenix_demo
+        run: mix assets.setup && mix assets.build
+
+      - name: Run demo tests
+        working-directory: examples/phoenix_demo
+        run: mix test

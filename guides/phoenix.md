@@ -199,6 +199,21 @@ ECharts GL requires the canvas renderer.
 `/echarts` path in your `script-src` directive. The hook uses classic script
 loading (no inline script) for the bundle.
 
+## Runnable demo
+
+The `echarts` repository includes a complete Phoenix application at
+[`examples/phoenix_demo`](../examples/phoenix_demo). It has a LiveView
+dashboard with updates, events and theme switching, plus a controller-rendered
+static page.
+
+```bash
+cd examples/phoenix_demo
+mix deps.get
+mix assets.setup
+mix assets.build
+mix phx.server
+```
+
 ## Next
 
 - `ECharts.Chart` — all rendering options.

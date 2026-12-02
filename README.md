@@ -177,7 +177,9 @@ charts rendered later (for example by a LiveView patch) still mount. It needs
 the asset plug mounted.
 
 See the full [Phoenix LiveView guide](guides/phoenix.md) for router, hook,
-events, live updates, static pages and troubleshooting.
+events, live updates, static pages and troubleshooting. A runnable
+[Phoenix demo](examples/phoenix_demo) covers the same flow in a real
+application, including a static page.
 
 ---
 

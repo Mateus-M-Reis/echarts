@@ -61,7 +61,13 @@ export async function mount(root, payload, loader, options = {}) {
   const config = configKey(payload)
   let state = root.__echartsState
 
-  if (state && state.config !== config) {
+  // LiveView patches an empty container and can detach the chart canvas while
+  // the ECharts instance is still alive. Re-initialize in that case instead
+  // of calling setOption on an instance without a DOM.
+  const domDetached =
+    state && !root.querySelector("canvas") && !root.querySelector("svg")
+
+  if (state && (state.config !== config || state.chart.isDisposed() || domDetached)) {
     dispose(root)
     state = null
   }
@@ -89,11 +95,14 @@ export function dispose(root) {
 
   state.observer.disconnect()
 
-  for (const [name, handler] of state.handlers || []) {
-    state.chart.off(name, handler)
+  if (!state.chart.isDisposed()) {
+    for (const [name, handler] of state.handlers || []) {
+      state.chart.off(name, handler)
+    }
+
+    state.chart.dispose()
   }
 
-  state.chart.dispose()
   delete root.__echartsState
 }
 

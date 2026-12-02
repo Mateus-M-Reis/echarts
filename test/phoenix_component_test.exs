@@ -118,6 +118,12 @@ defmodule ECharts.Phoenix.ComponentTest do
       assert payload["option"]["title"]["text"] == "</script><script>alert(1)</script>"
     end
 
+    test "rejects component-style assigns with a helpful error" do
+      assert_raise ArgumentError, ~r/static_echarts\/2 is a function/, fn ->
+        Component.static_echarts(%{chart: @chart, id: "sales"})
+      end
+    end
+
     test "rejects invalid ids" do
       assert_raise ArgumentError, ~r/valid DOM id/, fn ->
         Component.static_echarts(@chart, id: "bad id")

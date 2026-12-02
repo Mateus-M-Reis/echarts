@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.2 - 2026-12-01
+
+- Reinitialize the chart when LiveView patches the container and detaches the
+  canvas. Assign-based updates stay visible after the first re-render.
+- Raise a clear error when `static_echarts/2` is called as a component instead
+  of a function.
+- Add `examples/phoenix_demo`, a runnable Phoenix LiveView demo with updates,
+  events and a static page.
+
 ## 0.1.1 - 2026-12-01
 
 - Avoid a compile-time warning about `Kino.SmartCell.register/1` in apps that
