@@ -57,6 +57,9 @@ if Code.ensure_loaded?(Kino.JS) do
 
     @type kino :: Kino.JS.Live.t()
 
+    @typedoc "The map delivered to subscribers as `{tag, payload}`."
+    @type event :: ECharts.Events.payload()
+
     @doc """
     Builds a live kino from an ECharts option map or an `ECharts.Chart`.
 

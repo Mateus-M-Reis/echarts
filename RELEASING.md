@@ -61,6 +61,30 @@ If the secret is missing or empty, the release workflow fails at the
 manager as well: it cannot be read back from GitHub, and it must be rotated
 before it expires.
 
+## Workload identity (recommended after the first release)
+
+The first release needs a normal Hex key because Hex workload identities can
+only publish packages that already exist. After that, prefer OIDC:
+
+1. Enable two-factor authentication on your Hex account.
+2. Open the package page, **Workload identities** tab, and add an identity:
+   - **Repository owner:** `Mateus-M-Reis`
+   - **Repository:** `echarts`
+   - **Workflow:** `release.yml`
+   - **Environment:** `hex-publish`
+3. The release workflow already requests `id-token: write` and runs in the
+   `hex-publish` environment. When the `HEX_API_KEY` secret is absent,
+   `mix hex.publish` exchanges the GitHub OIDC token for a short-lived,
+   package-scoped token.
+
+The environment is required because the repository is public. Add protection
+rules to `hex-publish` (required reviewers or a wait timer) if you want a
+manual gate before publishing. If the environment name in Hex differs, update
+`environment:` in `.github/workflows/release.yml` to match.
+
+Keep `HEX_API_KEY` as a fallback for the first release or when OIDC is
+unavailable. The workflow uses the key when the secret exists.
+
 ## Release checklist
 
 ### 1. Prepare the release commit

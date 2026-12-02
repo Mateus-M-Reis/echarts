@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 - 2026-12-01
+
+- Add `ECharts.Express.histogram/2`, `boxplot/2` and `heatmap/2`.
+- Add `ECharts.Chart.merge/2` and `ECharts.merge/2` for layered charts.
+- Type the browser event payload (`ECharts.Events.payload/0`).
+- Use Hex workload identity in the release workflow (no long-lived key),
+  add Dependabot and a two-version CI matrix.
+
 ## 0.1.2 - 2026-12-01
 
 - Reinitialize the chart when LiveView patches the container and detaches the

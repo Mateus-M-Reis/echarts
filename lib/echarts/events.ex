@@ -17,6 +17,19 @@ defmodule ECharts.Events do
   the cursor position as `"x"`/`"y"` when the browser event provides it.
   """
 
+  @typedoc "An ECharts browser event name, such as `\"click\"`."
+  @type name :: String.t()
+
+  @typedoc "Event-specific fields; JSON-decoded maps use string keys."
+  @type data :: %{optional(String.t()) => term()}
+
+  @typedoc """
+  The payload delivered to LiveView `handle_event/3` and Livebook subscribers:
+
+      %{"type" => "click", "data" => %{"seriesName" => "sales", ...}}
+  """
+  @type payload :: %{String.t() => term()}
+
   @all ~w(
     click dblclick mousedown mousemove mouseup mouseover mouseout globalout
     contextmenu legendselectchanged legendselected legendunselected

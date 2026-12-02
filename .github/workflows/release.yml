@@ -11,15 +11,18 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
-# Needed only by the final step that creates the GitHub release.
+# Needed to create the GitHub release and to request the Hex OIDC token.
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   release:
     name: Publish to Hex
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Must match the environment configured in the Hex workload identity.
+    environment: hex-publish
 
     steps:
       - name: Check out the tag
@@ -55,15 +58,16 @@ jobs:
             echo "published=false" >> "${GITHUB_OUTPUT}"
           fi
 
-      - name: Require HEX_API_KEY
+      - name: Check publishing credentials
         if: steps.hex.outputs.published != 'true'
         env:
           HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
         run: |
           set -euo pipefail
           if [[ -z "${HEX_API_KEY}" ]]; then
-            echo "::error title=Missing HEX_API_KEY::Add a repository secret named HEX_API_KEY with a Hex key that can publish echarts. See RELEASING.md."
-            exit 1
+            echo "No HEX_API_KEY secret; mix hex.publish will use the Hex workload identity."
+            echo "Configure it at https://hex.pm/dashboard/packages/echarts/settings (Workload identities tab)."
+            echo "The workflow must be release.yml and the environment must be hex-publish."
           fi
 
       - name: Cache deps and _build

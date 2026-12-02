@@ -189,6 +189,63 @@ defmodule ECharts.Chart do
     chart |> to_map() |> Jason.encode!()
   end
 
+  @doc """
+  Merges two charts into one layered chart.
+
+  Series are concatenated (`left` series first). Other option keys are
+  deep-merged with `right` winning, so the second chart can override the
+  title, tooltip, axes or grid. `:maps` and `:functions` are merged,
+  `:plugins` and `:events` are unioned, and every other rendering option
+  (height, theme, renderer, GL) comes from `left`.
+
+  Both charts must use the same theme, renderer and GL mode.
+
+  ## Example
+
+      line = ECharts.Express.line(data, x: "month", y: "sales")
+      target = ECharts.Express.line(data, x: "month", y: "target")
+
+      ECharts.Chart.merge(line, target)
+      |> ECharts.Kino.render()
+
+  """
+  @spec merge(t(), t()) :: t()
+  def merge(%__MODULE__{} = left, %__MODULE__{} = right) do
+    ensure_compatible!(left, right)
+
+    %{
+      left
+      | option: deep_merge(left.option, right.option),
+        maps: Map.merge(left.maps, right.maps),
+        functions: Map.merge(left.functions, right.functions),
+        plugins: Enum.uniq(left.plugins ++ right.plugins),
+        events: Enum.uniq(left.events ++ right.events)
+    }
+  end
+
+  defp ensure_compatible!(left, right) do
+    for {field, label} <- [theme: "theme", renderer: "renderer", gl: "gl"] do
+      if Map.fetch!(left, field) != Map.fetch!(right, field) do
+        raise ArgumentError,
+              "cannot merge charts with different #{label}: " <>
+                "#{inspect(Map.fetch!(left, field))} and #{inspect(Map.fetch!(right, field))}"
+      end
+    end
+  end
+
+  defp deep_merge(left, right) when is_map(left) and is_map(right) do
+    Map.merge(left, right, fn
+      key, left_series, right_series when key in ["series", :series] ->
+        List.wrap(left_series) ++ List.wrap(right_series)
+
+      _key, left_value, right_value when is_map(left_value) and is_map(right_value) ->
+        deep_merge(left_value, right_value)
+
+      _key, _left_value, right_value ->
+        right_value
+    end)
+  end
+
   @doc "Returns the raw ECharts option map."
   @spec option(t()) :: option()
   def option(%__MODULE__{option: option}), do: option

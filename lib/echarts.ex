@@ -69,6 +69,14 @@ defmodule ECharts do
   @spec option(chart()) :: option()
   def option(%Chart{} = chart), do: Chart.option(chart)
 
+  @doc """
+  Merges two charts into one layered chart.
+
+  See `ECharts.Chart.merge/2` for the merge rules.
+  """
+  @spec merge(chart(), chart()) :: chart()
+  def merge(%Chart{} = left, %Chart{} = right), do: Chart.merge(left, right)
+
   @doc "Returns the vendored Apache ECharts version."
   @spec version() :: String.t()
   def version, do: ECharts.Assets.echarts_version()

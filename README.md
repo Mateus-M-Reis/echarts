@@ -246,6 +246,9 @@ accepts a list of maps (string or atom keys), a columnar map, or an
 | `scatter/2` | `:x`, `:y` | numeric columns become `[x, y]` pairs |
 | `pie/2` | `:name`, `:value` | `:donut`, `:rose` |
 | `candlestick/2` | `:x`, `:open`, `:high`, `:low`, `:close` | optional `:volume` panel |
+| `histogram/2` | `:value` | `:bins` (`:auto` or a count) or `:bin_width` |
+| `boxplot/2` | `:x`, `:y` | `:outliers` adds a scatter series |
+| `heatmap/2` | `:x`, `:y`, `:value` | `:visual_map`, `:label`, `:min`, `:max` |
 
 All builders accept `:title`, `:subtitle`, `:height`, `:theme`, `:renderer`,
 `:gl`, `:plugins`, `:maps`, `:functions` and `:events`.
@@ -261,6 +264,22 @@ ECharts.Express.candlestick(candles,
   height: 480
 )
 ```
+
+### Layering charts
+
+`ECharts.Chart.merge/2` concatenates series and deep-merges the remaining
+options, with the second chart winning:
+
+```elixir
+price = ECharts.Express.line(data, x: "date", y: "close")
+average = ECharts.Express.line(data, x: "date", y: "sma_20")
+
+ECharts.Chart.merge(price, average)
+|> ECharts.Kino.render()
+```
+
+The charts must use the same theme, renderer and GL mode. Height and the other
+rendering options come from the first chart.
 
 ---
 
