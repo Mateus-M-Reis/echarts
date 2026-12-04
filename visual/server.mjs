@@ -20,6 +20,7 @@ function resolve(url) {
   if (path === "/" || path === "/index.html") return join(here, "index.html")
   if (path === "/hook.html") return join(here, "hook.html")
   if (path === "/static.html") return join(here, "static.html")
+  if (path === "/theme.html") return join(here, "theme.html")
   if (path.startsWith("/vendor/") || path.startsWith("/echarts/")) {
     const name = path.slice(path.indexOf("/", 1) + 1)
     if (name.includes("..") || name.includes("/")) return null

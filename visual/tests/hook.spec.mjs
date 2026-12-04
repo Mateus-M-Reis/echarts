@@ -77,3 +77,35 @@ test("JavaScript callbacks are revived from markers", async ({page}) => {
 
   expect(value).toBe(42)
 })
+
+test("theme event reinitializes the chart with the selected theme", async ({page}) => {
+  await page.goto("/theme.html")
+  await page.waitForFunction(() => window.__themeHook?.el?.__echartsState?.chart)
+
+  const background = () =>
+    page.evaluate(() => {
+      const root = document.querySelector("#theme-chart")
+      return {
+        background: root.__echartsState.chart.getOption().backgroundColor,
+        canvases: root.querySelectorAll("canvas").length
+      }
+    })
+
+  const light = await background()
+  expect(light.background).toBe("#ffffff")
+  expect(light.canvases).toBe(1)
+
+  await page.evaluate(() => {
+    document.dispatchEvent(new CustomEvent("demo:theme", {detail: {theme: "dark"}}))
+  })
+
+  await page.waitForFunction(
+    () =>
+      document.querySelector("#theme-chart").__echartsState.chart.getOption().backgroundColor ===
+      "#0b0f14"
+  )
+
+  const dark = await background()
+  expect(dark.background).toBe("#0b0f14")
+  expect(dark.canvases).toBe(1)
+})

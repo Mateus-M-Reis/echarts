@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html, body { margin: 0; }
+      #theme-chart { width: 100vw; height: 420px; }
+    </style>
+  </head>
+  <body>
+    <div id="theme-chart"></div>
+
+    <script type="module">
+      import { EChartsHook } from "/echarts/echarts_hook.js"
+
+      const el = document.getElementById("theme-chart")
+      const payload = await fetch("/data/0.json").then(response => response.json())
+      const themes = {
+        light: {backgroundColor: "#ffffff", textStyle: {color: "#0f172a"}},
+        dark: {backgroundColor: "#0b0f14", textStyle: {color: "#cbd5e1"}}
+      }
+
+      // The gallery payload carries its own white background; remove it so
+      // the theme map can provide the background for this test.
+      delete payload.option.backgroundColor
+
+      el.dataset.echarts = JSON.stringify({
+        ...payload,
+        theme: themes.light,
+        themes,
+        theme_event: "demo:theme"
+      })
+      el.dataset.assetBase = "/echarts"
+
+      const hook = Object.create(EChartsHook)
+      hook.el = el
+      hook.pushEvent = () => {}
+      hook.handleEvent = () => {}
+      hook.mounted()
+
+      window.__themeHook = hook
+    </script>
+  </body>
+</html>

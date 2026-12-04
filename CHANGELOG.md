@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 - 2026-12-02
+
+- Add runtime theme switching: `:themes` plus a `:theme_event` DOM event.
+  The Phoenix hook reinitializes the chart with the selected theme map.
+- Add the theme-switching browser test.
+
 ## 0.2.0 - 2026-12-01
 
 - Add `ECharts.Express.histogram/2`, `boxplot/2` and `heatmap/2`.

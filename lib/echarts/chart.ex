@@ -38,7 +38,9 @@ defmodule ECharts.Chart do
           plugins: [String.t()],
           maps: map(),
           functions: map(),
-          events: [String.t()]
+          events: [String.t()],
+          themes: map(),
+          theme_event: String.t() | nil
         }
 
   defstruct option: %{},
@@ -49,7 +51,9 @@ defmodule ECharts.Chart do
             plugins: [],
             maps: %{},
             functions: %{},
-            events: @default_events
+            events: @default_events,
+            themes: %{},
+            theme_event: nil
 
   @doc """
   Builds a chart from a raw ECharts option map.
@@ -76,6 +80,11 @@ defmodule ECharts.Chart do
     * `:events` - browser events forwarded by the integrations, defaults to
       `["click", "legendselectchanged"]`. Pass `:all` for every event listed
       in `ECharts.Events.all/0`, or `[]` to disable forwarding
+    * `:themes` - map of theme name to theme name/map, used with
+      `:theme_event` for runtime theme switching
+    * `:theme_event` - DOM event name the Phoenix hook listens to. When the
+      application dispatches that event with `detail.theme`, the hook looks
+      the value up in `:themes` and re-renders the chart with it
 
   ## Examples
 
@@ -105,7 +114,9 @@ defmodule ECharts.Chart do
         plugins: [],
         maps: %{},
         functions: %{},
-        events: @default_events
+        events: @default_events,
+        themes: %{},
+        theme_event: nil
       )
 
     height = opts[:height]
@@ -115,6 +126,8 @@ defmodule ECharts.Chart do
     maps = opts[:maps]
     functions = opts[:functions]
     events = normalize_events(opts[:events])
+    themes = opts[:themes]
+    theme_event = opts[:theme_event]
     theme = normalize_theme(opts[:theme])
 
     unless is_integer(height) and height > 0 do
@@ -147,6 +160,8 @@ defmodule ECharts.Chart do
 
     validate_maps!(maps)
     validate_functions!(functions)
+    validate_themes!(themes)
+    validate_theme_event!(theme_event)
 
     %__MODULE__{
       option: option,
@@ -157,7 +172,9 @@ defmodule ECharts.Chart do
       plugins: plugins,
       maps: maps,
       functions: functions,
-      events: events
+      events: events,
+      themes: themes,
+      theme_event: theme_event
     }
   end
 
@@ -179,6 +196,8 @@ defmodule ECharts.Chart do
       maps: chart.maps,
       functions: chart.functions,
       events: chart.events,
+      themes: chart.themes,
+      theme_event: chart.theme_event,
       version: ECharts.Assets.echarts_version()
     }
   end
@@ -257,6 +276,24 @@ defmodule ECharts.Chart do
              end) do
       raise ArgumentError,
             "expected :maps to be a map of name => GeoJSON, got: #{inspect(maps)}"
+    end
+  end
+
+  defp validate_themes!(themes) do
+    unless is_map(themes) and
+             Enum.all?(themes, fn {name, theme} ->
+               (is_binary(name) or is_atom(name)) and (is_binary(theme) or is_map(theme))
+             end) do
+      raise ArgumentError,
+            "expected :themes to be a map of name => theme name/map, got: #{inspect(themes)}"
+    end
+  end
+
+  defp validate_theme_event!(theme_event) do
+    unless is_nil(theme_event) or (is_binary(theme_event) and theme_event != "") do
+      raise ArgumentError,
+            "expected :theme_event to be nil or a non-empty event name, got: " <>
+              inspect(theme_event)
     end
   end
 

@@ -23,6 +23,8 @@ defmodule EChartsTest do
       assert chart.maps == %{}
       assert chart.functions == %{}
       assert chart.events == ["click", "legendselectchanged"]
+      assert chart.themes == %{}
+      assert chart.theme_event == nil
     end
 
     test "accepts rendering options" do
@@ -83,6 +85,8 @@ defmodule EChartsTest do
       end
 
       assert_raise ArgumentError, ~r/:events/, fn -> ECharts.new(@option, events: [:ok, 1]) end
+      assert_raise ArgumentError, ~r/:themes/, fn -> ECharts.new(@option, themes: "x") end
+      assert_raise ArgumentError, ~r/:theme_event/, fn -> ECharts.new(@option, theme_event: 1) end
     end
 
     test "rejects unknown plugins" do
@@ -95,6 +99,21 @@ defmodule EChartsTest do
       assert_raise ArgumentError, ~r/requires the canvas renderer/, fn ->
         ECharts.new(@option, gl: true, renderer: "svg")
       end
+    end
+
+    test "accepts theme variants and a theme event" do
+      themes = %{"light" => ECharts.Theme.light(), "dark" => "dark"}
+
+      chart =
+        ECharts.new(@option,
+          theme: ECharts.Theme.dark(),
+          themes: themes,
+          theme_event: "app:theme"
+        )
+
+      assert chart.themes == themes
+      assert chart.theme_event == "app:theme"
+      assert ECharts.to_map(chart).themes == themes
     end
 
     test "validates maps and functions entries" do
@@ -122,6 +141,8 @@ defmodule EChartsTest do
       assert payload.maps == %{}
       assert payload.functions == %{}
       assert payload.events == ["click", "legendselectchanged"]
+      assert payload.themes == %{}
+      assert payload.theme_event == nil
       assert payload.version == ECharts.version()
     end
 

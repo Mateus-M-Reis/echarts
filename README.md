@@ -299,6 +299,8 @@ ECharts.new(option, opts)
 | `:maps` | `%{}` | Map of `name => GeoJSON` registered before rendering. |
 | `:functions` | `%{}` | Map of callback name to JavaScript source, referenced as `%{"$function" => "name"}`. |
 | `:events` | `["click", "legendselectchanged"]` | Browser events forwarded by the integrations. `:all` forwards every name in `ECharts.Events.all/0`; `[]` disables forwarding. |
+| `:themes` | `%{}` | Map of theme name to theme name/map for runtime switching. |
+| `:theme_event` | `nil` | DOM event the hook listens to; `detail.theme` selects a map from `:themes`. |
 
 The option map can use atom or string keys. It is JSON-encoded before being
 sent to the browser, so values must be JSON-encodable.
