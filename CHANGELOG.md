@@ -10,7 +10,7 @@
 
 - Add `ECharts.Express.histogram/2`, `boxplot/2` and `heatmap/2`.
 - Add `ECharts.Chart.merge/2` and `ECharts.merge/2` for layered charts.
-- Type the browser event payload (`ECharts.Events.payload/0`).
+- Type the browser event payload (`ECharts.Events`).
 - Use Hex workload identity in the release workflow (no long-lived key),
   add Dependabot and a two-version CI matrix.
 
