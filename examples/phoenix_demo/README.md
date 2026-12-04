@@ -10,7 +10,7 @@ end to end:
   static mount module.
 - `/echarts/*` — the asset plug serving the vendored bundle and clients.
 
-![ECharts Phoenix demo](../../docs/images/phoenix-demo.png)
+![ECharts Phoenix demo](../../docs/images/phoenix-demo.gif)
 
 ## Run it
 
