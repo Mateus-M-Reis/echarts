@@ -415,7 +415,9 @@ mix compile --warnings-as-errors
 mix test
 mix docs
 
-# Browser smoke for all 39 charts (Chromium + WebGL)
+# Browser smoke: 39 charts, the hook, static rendering and the Phoenix demo
+cd examples/phoenix_demo && mix deps.get && mix assets.setup && mix assets.build
+cd ../..
 mix run visual/generate.exs
 cd visual && npm ci --include=dev
 npx playwright install chromium

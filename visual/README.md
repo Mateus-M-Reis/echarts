@@ -10,9 +10,19 @@ checks that the client:
 - produces no page or console errors;
 - captures a screenshot attachment for review.
 
+Playwright also starts the Phoenix demo at `../examples/phoenix_demo` and
+covers its LiveView updates, bar-click events, theme switch and static page.
+
 Run it locally:
 
 ```bash
+# the Phoenix demo must have dependencies and assets ready
+cd examples/phoenix_demo
+mix deps.get
+mix assets.setup
+mix assets.build
+
+cd ../..
 mix run visual/generate.exs
 cd visual
 npm ci --include=dev

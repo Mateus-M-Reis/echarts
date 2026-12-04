@@ -33,6 +33,14 @@ jobs:
       - name: Generate chart payloads
         run: mix run visual/generate.exs
 
+      - name: Install demo dependencies
+        working-directory: examples/phoenix_demo
+        run: mix deps.get
+
+      - name: Build demo assets
+        working-directory: examples/phoenix_demo
+        run: mix assets.setup && mix assets.build
+
       - name: Install browser test dependencies
         working-directory: visual
         run: npm ci --include=dev
