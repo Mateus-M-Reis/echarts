@@ -32,6 +32,7 @@ defmodule ECharts.Express do
   """
 
   alias ECharts.Chart
+  alias ECharts.Data
 
   @chart_opts [:height, :theme, :renderer, :gl, :plugins, :maps, :functions, :events]
 
@@ -223,9 +224,9 @@ defmodule ECharts.Express do
 
     points =
       data
-      |> rows()
+      |> Data.rows()
       |> Enum.map(fn row ->
-        %{"name" => field!(row, name_field), "value" => field!(row, value_field)}
+        %{"name" => Data.field!(row, name_field), "value" => Data.field!(row, value_field)}
       end)
 
     series =
@@ -291,21 +292,21 @@ defmodule ECharts.Express do
     close_field = fetch_required!(opts, :close)
     volume_field = opts[:volume]
 
-    rows = rows(data)
-    categories = Enum.map(rows, &field!(&1, x_field))
+    rows = Data.rows(data)
+    categories = Enum.map(rows, &Data.field!(&1, x_field))
 
     candles =
       Enum.map(rows, fn row ->
         [
-          field!(row, open_field),
-          field!(row, close_field),
-          field!(row, low_field),
-          field!(row, high_field)
+          Data.field!(row, open_field),
+          Data.field!(row, close_field),
+          Data.field!(row, low_field),
+          Data.field!(row, high_field)
         ]
       end)
 
     if volume_field do
-      volumes = Enum.map(rows, &field!(&1, volume_field))
+      volumes = Enum.map(rows, &Data.field!(&1, volume_field))
 
       option = %{
         "title" => title(opts),
@@ -441,11 +442,11 @@ defmodule ECharts.Express do
 
     values =
       data
-      |> rows()
-      |> Enum.map(&field!(&1, field))
+      |> Data.rows()
+      |> Enum.map(&Data.field!(&1, field))
       |> Enum.reject(&is_nil/1)
 
-    ensure_numbers!(values, field)
+    Data.ensure_numbers!(values, field)
     {labels, counts} = histogram_bins(values, opts[:bins], opts[:bin_width])
 
     option =
@@ -494,9 +495,9 @@ defmodule ECharts.Express do
     x_field = fetch_required!(opts, :x)
     y_field = fetch_required!(opts, :y)
 
-    rows = rows(data)
-    order = rows |> Enum.map(&field!(&1, x_field)) |> Enum.uniq()
-    groups = Enum.group_by(rows, &field!(&1, x_field), &field!(&1, y_field))
+    rows = Data.rows(data)
+    order = rows |> Enum.map(&Data.field!(&1, x_field)) |> Enum.uniq()
+    groups = Enum.group_by(rows, &Data.field!(&1, x_field), &Data.field!(&1, y_field))
 
     {labels, boxes, outliers, _index} =
       Enum.reduce(order, {[], [], [], 0}, fn group, {labels, boxes, outliers, index} ->
@@ -506,7 +507,7 @@ defmodule ECharts.Express do
           |> Enum.reject(&is_nil/1)
           |> Enum.sort()
 
-        ensure_numbers!(values, y_field)
+        Data.ensure_numbers!(values, y_field)
 
         if values == [] do
           {labels, boxes, outliers, index}
@@ -596,16 +597,16 @@ defmodule ECharts.Express do
     y_field = fetch_required!(opts, :y)
     value_field = fetch_required!(opts, :value)
 
-    rows = rows(data)
-    xs = rows |> Enum.map(&field!(&1, x_field)) |> Enum.uniq()
-    ys = rows |> Enum.map(&field!(&1, y_field)) |> Enum.uniq()
+    rows = Data.rows(data)
+    xs = rows |> Enum.map(&Data.field!(&1, x_field)) |> Enum.uniq()
+    ys = rows |> Enum.map(&Data.field!(&1, y_field)) |> Enum.uniq()
 
     x_index = xs |> Enum.with_index() |> Map.new()
     y_index = ys |> Enum.with_index() |> Map.new()
 
     points =
       Enum.flat_map(rows, fn row ->
-        value = field!(row, value_field)
+        value = Data.field!(row, value_field)
 
         cond do
           is_nil(value) ->
@@ -614,8 +615,8 @@ defmodule ECharts.Express do
           is_number(value) ->
             [
               [
-                Map.fetch!(x_index, field!(row, x_field)),
-                Map.fetch!(y_index, field!(row, y_field)),
+                Map.fetch!(x_index, Data.field!(row, x_field)),
+                Map.fetch!(y_index, Data.field!(row, y_field)),
                 value
               ]
             ]
@@ -694,9 +695,9 @@ defmodule ECharts.Express do
 
     x_field = fetch_required!(opts, :x)
     y_fields = opts |> fetch_required!(:y) |> List.wrap()
-    rows = rows(data)
+    rows = Data.rows(data)
 
-    x_values = Enum.map(rows, &field!(&1, x_field))
+    x_values = Enum.map(rows, &Data.field!(&1, x_field))
     x_type = opts[:x_type] || infer_axis(x_values)
 
     unless x_type in ~w(category value time log) do
@@ -711,9 +712,11 @@ defmodule ECharts.Express do
       Enum.map(y_fields, fn y_field ->
         values =
           if pairs? do
-            Enum.zip_with(x_values, Enum.map(rows, &field!(&1, y_field)), fn x, y -> [x, y] end)
+            Enum.zip_with(x_values, Enum.map(rows, &Data.field!(&1, y_field)), fn x, y ->
+              [x, y]
+            end)
           else
-            Enum.map(rows, &field!(&1, y_field))
+            Enum.map(rows, &Data.field!(&1, y_field))
           end
 
         %{
@@ -822,105 +825,6 @@ defmodule ECharts.Express do
 
       :error ->
         raise ArgumentError, "expected the #{inspect(key)} option to be set"
-    end
-  end
-
-  # -- data access ----------------------------------------------------------
-
-  defp rows(data) when is_list(data) do
-    Enum.map(data, fn
-      row when is_map(row) ->
-        row
-
-      other ->
-        raise ArgumentError,
-              "expected every data row to be a map, got: #{inspect(other)}"
-    end)
-  end
-
-  defp rows(%{__struct__: module} = data) do
-    if Code.ensure_loaded?(module) and function_exported?(module, :names, 1) and
-         function_exported?(module, :pull, 2) and Code.ensure_loaded?(Explorer.Series) do
-      names = apply(module, :names, [data])
-
-      columns =
-        Map.new(names, fn name ->
-          series = apply(module, :pull, [data, name])
-          {name, apply(Explorer.Series, :to_list, [series])}
-        end)
-
-      rows(columns)
-    else
-      raise ArgumentError,
-            "expected a list of maps, a columnar map or an Explorer.DataFrame, " <>
-              "got: #{inspect(data)}"
-    end
-  end
-
-  defp rows(data) when is_map(data) do
-    values = Map.values(data)
-
-    cond do
-      data == %{} ->
-        []
-
-      Enum.all?(values, &is_list/1) ->
-        lengths = values |> Enum.map(&length/1) |> Enum.uniq()
-
-        unless length(lengths) == 1 do
-          raise ArgumentError, "expected every column to have the same length"
-        end
-
-        keys = Map.keys(data)
-
-        values
-        |> Enum.zip_with(fn column -> keys |> Enum.zip(column) |> Map.new() end)
-
-      true ->
-        raise ArgumentError,
-              "expected a columnar map of lists, got: #{inspect(data)}"
-    end
-  end
-
-  defp rows(other) do
-    raise ArgumentError,
-          "expected a list of maps, a columnar map or an Explorer.DataFrame, " <>
-            "got: #{inspect(other)}"
-  end
-
-  defp field!(row, key) do
-    cond do
-      Map.has_key?(row, key) ->
-        Map.fetch!(row, key)
-
-      is_atom(key) and Map.has_key?(row, Atom.to_string(key)) ->
-        Map.fetch!(row, Atom.to_string(key))
-
-      is_binary(key) and existing_atom?(key) ->
-        Map.fetch!(row, String.to_existing_atom(key))
-
-      true ->
-        raise ArgumentError,
-              "column #{inspect(key)} is not present in the data row; " <>
-                "available columns: #{inspect(Map.keys(row))}"
-    end
-  end
-
-  defp existing_atom?(key) do
-    String.to_existing_atom(key)
-    true
-  rescue
-    ArgumentError -> false
-  end
-
-  defp ensure_numbers!(values, field) do
-    case Enum.find(values, &(not is_number(&1))) do
-      nil ->
-        :ok
-
-      value ->
-        raise ArgumentError,
-              "expected every #{inspect(field)} value to be numeric, got: #{inspect(value)}"
     end
   end
 

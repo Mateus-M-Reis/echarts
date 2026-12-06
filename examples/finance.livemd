@@ -1,0 +1,101 @@
+# Financial charts
+
+```elixir
+Mix.install([
+  {:echarts, "~> 0.4"},
+  {:kino, "~> 0.19"}
+])
+```
+
+## Synthetic candles
+
+A deterministic random walk gives us enough candles for the indicator warm-up.
+
+```elixir
+:rand.seed(:exsss, {7, 11, 13})
+
+{candles, _close} =
+  Enum.map_reduce(1..180, 100.0, fn day, close ->
+    open = close
+    close = max(1.0, open + :rand.normal() * 1.8)
+    high = max(open, close) + :rand.uniform() * 2.2
+    low = min(open, close) - :rand.uniform() * 2.2
+    volume = 800 + :rand.uniform(2_400)
+
+    candle = %{
+      "date" => Date.add(~D[2026-01-01], day) |> Date.to_iso8601(),
+      "open" => Float.round(open, 2),
+      "high" => Float.round(high, 2),
+      "low" => Float.round(low, 2),
+      "close" => Float.round(close, 2),
+      "volume" => volume
+    }
+
+    {candle, close}
+  end)
+```
+
+## Price, volume and averages
+
+```elixir
+ECharts.Finance.candlestick(candles,
+  x: "date",
+  open: "open",
+  high: "high",
+  low: "low",
+  close: "close",
+  volume: "volume",
+  sma: [20, 50],
+  ema: 21,
+  height: 620
+)
+|> ECharts.Kino.render()
+```
+
+## Bollinger and Donchian
+
+```elixir
+ECharts.Finance.candlestick(candles,
+  x: "date",
+  open: "open",
+  high: "high",
+  low: "low",
+  close: "close",
+  bollinger: {20, 2.0},
+  donchian: 20,
+  panes: [],
+  height: 480
+)
+|> ECharts.Kino.render()
+```
+
+## RSI and MACD panes
+
+```elixir
+ECharts.Finance.candlestick(candles,
+  x: "date",
+  open: "open",
+  high: "high",
+  low: "low",
+  close: "close",
+  volume: "volume",
+  rsi: 14,
+  macd: {12, 26, 9},
+  panes: [:volume, :rsi, :macd],
+  height: 760
+)
+|> ECharts.Kino.render()
+```
+
+## Indicators directly
+
+`ECharts.Technicals` returns lists aligned with the input, with `nil` during
+the warm-up. They work with any numeric series, not just candles.
+
+```elixir
+closes = Enum.map(candles, & &1["close"])
+sma20 = ECharts.Technicals.sma(closes, 20)
+rsi14 = ECharts.Technicals.rsi(closes, 14)
+
+%{"SMA 20" => List.last(sma20), "RSI 14" => List.last(rsi14)}
+```

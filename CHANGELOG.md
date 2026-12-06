@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 - 2026-12-05
+
+- Add `ECharts.Finance.candlestick/2`: multi-pane candlesticks with volume,
+  moving averages, Bollinger bands, Donchian channels, RSI and MACD.
+- Add `ECharts.Technicals` with SMA, EMA, RSI, MACD, Bollinger, Donchian and
+  ATR indicators (aligned lists with `nil` warm-up values).
+- Extract shared tabular data access into `ECharts.Data`.
+- Add the `examples/finance.livemd` notebook.
+
 ## 0.3.0 - 2026-12-02
 
 - Add runtime theme switching: `:themes` plus a `:theme_event` DOM event.

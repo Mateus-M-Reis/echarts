@@ -1,7 +1,7 @@
 defmodule ECharts.MixProject do
   use Mix.Project
 
-  @version "0.3.0"
+  @version "0.4.0"
   @source_url "https://github.com/Mateus-M-Reis/echarts"
 
   def project do
@@ -55,6 +55,7 @@ defmodule ECharts.MixProject do
         "CHANGELOG.md",
         "NOTICE",
         "examples/basic.livemd",
+        "examples/finance.livemd",
         "examples/gallery.livemd",
         "guides/phoenix.md"
       ],
@@ -62,7 +63,16 @@ defmodule ECharts.MixProject do
         Guides: ["guides/phoenix.md"]
       ],
       groups_for_modules: [
-        Core: [ECharts, ECharts.Chart, ECharts.Express, ECharts.Theme, ECharts.Events],
+        Core: [
+          ECharts,
+          ECharts.Chart,
+          ECharts.Express,
+          ECharts.Finance,
+          ECharts.Technicals,
+          ECharts.Data,
+          ECharts.Theme,
+          ECharts.Events
+        ],
         Assets: [ECharts.Assets, ECharts.Phoenix.Plug],
         Phoenix: [ECharts.Phoenix.Component, ECharts.Phoenix],
         "Livebook (Kino)": [ECharts.Kino, ECharts.Kino.SmartCell]

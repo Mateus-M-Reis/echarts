@@ -44,6 +44,8 @@ series types work without a package release.
 |---|---|---|
 | Core chart + validation | `ECharts`, `ECharts.Chart` | any Elixir app |
 | Concise builders | `ECharts.Express` | any Elixir app |
+| Financial charts | `ECharts.Finance` | any Elixir app |
+| Indicators | `ECharts.Technicals` | any Elixir app |
 | Livebook kino | `ECharts.Kino` | Livebook |
 | No-code cell | `ECharts.Kino.SmartCell` | Livebook |
 | LiveView component | `ECharts.Phoenix.Component` | Phoenix LiveView |
@@ -265,6 +267,47 @@ ECharts.Express.candlestick(candles,
 )
 ```
 
+## Financial charts
+
+`ECharts.Finance` builds a multi-pane candlestick from OHLC rows in one call,
+with volume, moving averages and oscillator panes:
+
+```elixir
+ECharts.Finance.candlestick(candles,
+  x: "date",
+  open: "open",
+  high: "high",
+  low: "low",
+  close: "close",
+  volume: "volume",
+  sma: [20, 50],
+  ema: 21,
+  bollinger: true,
+  donchian: 20,
+  rsi: true,
+  macd: true,
+  height: 720
+)
+|> ECharts.Kino.render()
+```
+
+The price grid is always first; each pane gets its own grid, axes, crosshair
+and shared data zoom. Pass `panes: [:volume, :rsi]` to choose the panels
+explicitly.
+
+Indicators are available on their own too:
+
+```elixir
+closes = Enum.map(candles, & &1["close"])
+
+ECharts.Technicals.sma(closes, 20)
+ECharts.Technicals.rsi(closes, 14)
+ECharts.Technicals.macd(closes, 12, 26, 9)
+```
+
+Every function returns a list aligned with the input, using `nil` during the
+warm-up period.
+
 ### Layering charts
 
 `ECharts.Chart.merge/2` concatenates series and deep-merges the remaining
@@ -383,6 +426,7 @@ GL/3D families and the optional word cloud and liquid fill extensions:
 
 - [examples/gallery.livemd](examples/gallery.livemd)
 - [examples/basic.livemd](examples/basic.livemd)
+- [examples/finance.livemd](examples/finance.livemd)
 
 Open either file in Livebook from a checkout, or browse the
 [documentation](https://hexdocs.pm/echarts).
