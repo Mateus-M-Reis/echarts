@@ -149,8 +149,8 @@ defmodule ECharts.Finance do
         values
       end
 
-    sma_periods = periods(opts[:sma])
-    ema_periods = periods(opts[:ema])
+    sma_periods = periods(opts[:sma], :sma)
+    ema_periods = periods(opts[:ema], :ema)
     bollinger = bollinger_config(opts[:bollinger])
     donchian = donchian_config(opts[:donchian])
     rsi = rsi_config(opts[:rsi])
@@ -204,12 +204,16 @@ defmodule ECharts.Finance do
     end
   end
 
-  defp periods(nil), do: []
-  defp periods([]), do: []
-  defp periods(period) when is_integer(period), do: [positive!(period, :sma)]
-  defp periods(list) when is_list(list), do: Enum.map(list, &positive!(&1, :sma))
+  defp periods(nil, _key), do: []
+  defp periods([], _key), do: []
 
-  defp periods(other) do
+  defp periods(period, key) when is_integer(period),
+    do: [positive!(period, key)]
+
+  defp periods(list, key) when is_list(list),
+    do: Enum.map(list, &positive!(&1, key))
+
+  defp periods(other, _key) do
     raise ArgumentError, "expected a period or list of periods, got: #{inspect(other)}"
   end
 
